@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Student Records | Student Record Management System{% endblock %}
+
+{% block content %}
+<section class="page-heading d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-2">STUDENT DIRECTORY</p>
+        <h1 class="display-6 fw-bold mb-1">Student Records</h1>
+    </div>
+    <a class="btn btn-primary btn-lg" href="{% url 'add_student' %}">Add Student</a>
+</section>
+
+<section class="row g-3 mb-4" aria-label="Student summary">
+    <div class="col-sm-6 col-xl-4">
+        <div class="summary-card summary-card-purple h-100">
+            <p class="summary-label">Total students</p>
+            <p class="summary-value">{{ total_students }}</p>
+            <p class="summary-note">Across all departments</p>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="summary-card summary-card-teal h-100">
+            <p class="summary-label">Departments</p>
+            <p class="summary-value">{{ department_count }}</p>
+            <p class="summary-note">Represented in your directory</p>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="summary-card summary-card-orange h-100">
+            <p class="summary-label">Average marks</p>
+            <p class="summary-value">{{ average_marks|floatformat:1 }}<span class="summary-suffix"> / 100</span></p>
+            <p class="summary-note">Overall academic average</p>
+        </div>
+    </div>
+</section>
+
+<section class="card filter-card border-0 shadow-sm mb-4">
+    <div class="card-body p-3 p-lg-4">
+        <form class="row g-3 align-items-end" method="get" action="{% url 'student_list' %}">
+            <div class="col-12 col-lg-4">
+                <label class="form-label" for="student-search">Search students</label>
+                <input
+                    class="form-control"
+                    id="student-search"
+                    type="search"
+                    name="q"
+                    value="{{ query }}"
+                    placeholder="Search by name or roll number">
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label" for="department-filter">Department</label>
+                <select class="form-select" id="department-filter" name="department">
+                    <option value="">All departments</option>
+                    {% for department in departments %}
+                        <option value="{{ department }}" {% if selected_department == department %}selected{% endif %}>
+                            {{ department }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label" for="gender-filter">Gender</label>
+                <select class="form-select" id="gender-filter" name="gender">
+                    <option value="">All genders</option>
+                    {% for value, label in gender_choices %}
+                        <option value="{{ value }}" {% if selected_gender == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-lg-2">
+                <label class="form-label" for="sort-students">Sort by</label>
+                <select class="form-select" id="sort-students" name="sort">
+                    <option value="name_asc" {% if sort_by == 'name_asc' %}selected{% endif %}>Name: A to Z</option>
+                    <option value="name_desc" {% if sort_by == 'name_desc' %}selected{% endif %}>Name: Z to A</option>
+                    <option value="roll_asc" {% if sort_by == 'roll_asc' %}selected{% endif %}>Roll number: A to Z</option>
+                    <option value="roll_desc" {% if sort_by == 'roll_desc' %}selected{% endif %}>Roll number: Z to A</option>
+                    <option value="marks_desc" {% if sort_by == 'marks_desc' %}selected{% endif %}>Marks: High to low</option>
+                    <option value="marks_asc" {% if sort_by == 'marks_asc' %}selected{% endif %}>Marks: Low to high</option>
+                    <option value="department_asc" {% if sort_by == 'department_asc' %}selected{% endif %}>Department: A to Z</option>
+                    <option value="department_desc" {% if sort_by == 'department_desc' %}selected{% endif %}>Department: Z to A</option>
+                </select>
+            </div>
+            <div class="col-12 col-lg-2 d-flex gap-2">
+                <button class="btn btn-primary flex-grow-1" type="submit">Apply</button>
+                <a class="btn btn-outline-secondary" href="{% url 'student_list' %}">Reset</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card table-card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center px-3 px-lg-4 pt-4">
+        <div>
+            <h2 class="h5 fw-bold mb-1">Student directory</h2>
+            <p class="small text-secondary mb-0">
+                {% if filtered_student_count %}
+                    Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ filtered_student_count }} students
+                {% else %}
+                    Showing 0 of {{ total_students }} students
+                {% endif %}
+            </p>
+        </div>
+        <span class="badge rounded-pill text-bg-light">{{ filtered_student_count }} results</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Roll Number</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Age</th>
+                    <th scope="col">Gender</th>
+                    <th scope="col">Department</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Phone</th>
+                    <th scope="col">Marks</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                    <tr>
+                        <td><span class="roll-badge">{{ student.roll_number }}</span></td>
+                        <td class="fw-semibold">{{ student.student_name }}</td>
+                        <td>{{ student.age }}</td>
+                        <td>{{ student.gender }}</td>
+                        <td><span class="department-badge">{{ student.department }}</span></td>
+                        <td>{{ student.email }}</td>
+                        <td>{{ student.phone }}</td>
+                        <td class="fw-semibold">{{ student.marks }}</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_student' student.id %}">Edit</a>
+                            <form class="d-inline" method="post" action="{% url 'delete_student' student.id %}">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="9" class="empty-state text-center py-5">
+                            <span class="empty-icon" aria-hidden="true">✦</span>
+                            <h3 class="h6 fw-bold mt-3">
+                                {% if query or selected_department or selected_gender %}
+                                    No search results found
+                                {% else %}
+                                    No student records yet
+                                {% endif %}
+                            </h3>
+                            <p class="text-secondary mb-0">
+                                {% if query or selected_department or selected_gender %}
+                                    Try changing your search or filters.
+                                {% else %}
+                                    Add your first student to get started.
+                                {% endif %}
+                            </p>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.has_other_pages %}
+        <nav class="pagination-wrap px-3 px-lg-4 py-3" aria-label="Student record pages">
+            <ul class="pagination justify-content-center justify-content-md-end mb-0">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Previous page">
+                            Previous
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                {% endif %}
+
+                {% for page_number in page_obj.paginator.page_range %}
+                    {% if page_number == page_obj.number %}
+                        <li class="page-item active" aria-current="page">
+                            <span class="page-link">{{ page_number }}</span>
+                        </li>
+                    {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_number }}">
+                                {{ page_number }}
+                            </a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="Next page">
+                            Next
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next</span></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}
